@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>직무기반 직업상담 tool</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="appbar">
+    <div class="title-row">
+      <h1>직무(NCS) 기반 직업상담 tool</h1>
+      <span class="badge">파일럿</span>
+    </div>
+    <div class="ctx">
+      <label>구직자 <input id="seeker-name" placeholder="별칭 (예: 상담 A)" autocomplete="off"></label>
+      <span>목표시장 <b id="ctx-market">미설정</b></span>
+      <span>수집 <b id="ctx-collect">-</b></span>
+      <span>직무분석 <b id="ctx-seeker">-</b></span>
+      <span class="engine" id="engine" title="NCS 분석 엔진 준비 상태"><span class="dot"></span>엔진 확인 중</span>
+    </div>
+    <nav class="steps" id="steps" role="tablist" aria-label="상담 단계"></nav>
+  </header>
+
+  <main>
+    <!-- ① 지역 구인특성 -->
+    <section class="pane" id="pane-1" role="tabpanel">
+      <div class="pane-head">
+        <h2>① 지역별 실시간 구인특성</h2>
+        <p>시도·시군구를 골라 고용24 특성별 구인공고 수를 봅니다.</p>
+      </div>
+      <p class="basis"><b>기준</b> 정보제공처 전체(고용24 + 사람인·잡코리아 등) · 상용직 — 〈② 목표시장 설정〉~〈⑤ 공고 TOP10〉(고용24 자체공고)과 기준이 다릅니다</p>
+      <div class="controls">
+        <select id="p1-sido" aria-label="시도 선택"></select>
+        <select id="p1-sgg" aria-label="시군구 선택"></select>
+        <button class="primary" id="p1-go" type="button">조회</button>
+        <span class="status" id="p1-status" role="status" aria-live="polite"></span>
+      </div>
+      <div class="progress" id="p1-progress" hidden>
+        <div class="pbar"><span id="p1-pfill"></span></div>
+        <span class="ptext num" id="p1-ptext"></span>
+      </div>
+      <div class="meta num" id="p1-meta"></div>
+      <details class="guide">
+        <summary>조회 안내 · 통계 안내</summary>
+        <div class="guide-cols">
+          <section><h3>조회 안내사항</h3><ul id="p1-guide-query"></ul></section>
+          <section><h3>통계 안내사항</h3><ul id="p1-guide-stats"></ul></section>
+        </div>
+      </details>
+      <div id="p1-main"><p class="empty">시도·시군구를 고르고 <b>조회</b>를 누르세요.</p></div>
+    </section>
+
+    <!-- ② 목표 구직시장 설정 -->
+    <section class="pane" id="pane-2" role="tabpanel" hidden>
+      <div class="pane-head">
+        <h2>② 목표 구직시장 설정</h2>
+        <p>구직자의 희망 조건으로 고용24 공고를 걸러 목록·상세를 미리 수집합니다.</p>
+      </div>
+      <p class="basis"><b>기준</b> 고용24 자체공고만 · 상용직 · 최대 500건(최근 등록순)</p>
+      <div class="controls prev-market">
+        <label>이전 수집 결과 <select id="p2-prev"><option value="">— 없음 —</option></select></label>
+        <button type="button" id="p2-load">불러오기</button>
+      </div>
+      <form class="mform card" id="p2-form" autocomplete="off">
+        <fieldset class="kp-field">
+          <legend>지역 (시도 → 시군구) <small>필수 · 여러 개 선택(최대 10개) · 시도를 바꿔 가며 고를 수 있음</small></legend>
+          <div class="kp" id="p2-region">
+            <div class="kp-top"><label class="kp-mid-l">시도 <select class="kp-mid" id="p2-sido" aria-label="시도"></select></label></div>
+            <div class="kp-subs" id="p2-sgg" role="group" aria-label="시군구"></div>
+            <div class="kp-chips" id="p2-rchips" aria-live="polite"></div>
+          </div>
+        </fieldset>
+        <fieldset class="kp-field">
+          <legend>직종 (KECO 2025 중분류 → 소분류) <small>필수 · 여러 개 선택 · 고른 소분류로 고용24를 검색하고, 그 NCS 중분류 안에서만 공고를 비교</small></legend>
+          <div id="p2-keco"></div>
+        </fieldset>
+        <fieldset>
+          <legend>선택 조건</legend>
+          <label>임금 <select id="p2-pay"><option value="">상관없음</option><option value="M">월급</option><option value="Y">연봉</option></select></label>
+          <label>하한(만원) <input id="p2-minpay" type="number" min="0" step="10" placeholder="예: 3000" disabled></label>
+          <label>경력 <select id="p2-career"><option value="">상관없음</option><option value="N">신입</option><option value="E">경력</option><option value="Z">관계없음</option></select></label>
+          <label>고용형태 <select id="p2-emp"><option value="">상관없음</option><option value="10,11">정규직</option><option value="20,21">계약직</option></select></label>
+          <label>학력 <select id="p2-edu"><option value="">상관없음</option><option value="01,02,03,04">초대졸 이하</option><option value="05">대졸(4년)</option><option value="06,07">대학원졸</option></select></label>
+        </fieldset>
+        <p class="note">고용24 검색에는 고른 KECO 소분류에 해당하는 고용24 직종 코드(2·3차)를 모두 넣습니다. 학력·임금 조건을 고르면 '학력무관'·'임금 미기재' 공고가 빠집니다. 조건이 좁을수록 수집이 빨라집니다(상세 1건 약 0.2초).</p>
+        <div class="controls">
+          <button type="button" id="p2-preview">건수 미리보기</button>
+          <button type="button" class="primary" id="p2-start" disabled>시장 수집 시작</button>
+          <button type="button" id="p2-cancel" hidden>수집 멈춤</button>
+          <span class="status" id="p2-status" role="status" aria-live="polite"></span>
+        </div>
+        <div class="progress" id="p2-progress" hidden>
+          <div class="pbar"><span id="p2-pfill"></span></div>
+          <span class="ptext num" id="p2-ptext"></span>
+        </div>
+      </form>
+      <div id="p2-result"></div>
+    </section>
+
+    <!-- ③ 구직자 직무 분석 -->
+    <section class="pane" id="pane-3" role="tabpanel" hidden>
+      <div class="pane-head">
+        <h2>③ 구직자 직무 특성 분석</h2>
+        <p>직무기술서·상담내용을 넣으면 경력 직무와 희망 직무를 NCS 세분류로 찾습니다.</p>
+      </div>
+      <p class="basis basis-2"><b>기준</b> <span>경력 직무 = 고른 KECO 중분류의 NCS 범위 (KECO-NCS 매핑표)<br>희망 직무 = 〈② 목표시장 설정〉 직종의 NCS 범위 (KECO-NCS 매핑표)</span></p>
+      <form class="sform card" id="p3-form" autocomplete="off">
+        <div class="sform-cols">
+          <div class="scol">
+            <label class="lab" for="p3-career">경력 직무 <small>해 온 일 — 직무기술서, 경력기술서, 이력 요약</small></label>
+            <textarea id="p3-career" rows="7" placeholder="예: 병원 원무과에서 5년간 외래 접수·수납, 건강보험 청구 업무를 담당했습니다."></textarea>
+            <span class="cnt num" id="p3-career-n"></span>
+            <fieldset class="keco">
+              <legend>경력 분야 (KECO 2025 중분류 → 소분류) <small>여러 개 선택 · 고른 소분류의 NCS 중분류 안에서만 비교</small></legend>
+              <div id="p3-keco"></div>
+            </fieldset>
+          </div>
+          <div class="scol">
+            <label class="lab" for="p3-hope">희망 직무 <small>하고 싶은 일 — 상담 내용, 희망 업무</small></label>
+            <textarea id="p3-hope" rows="7" placeholder="예: 의료기관 보험심사 업무로 옮기고 싶습니다."></textarea>
+            <span class="cnt num" id="p3-hope-n"></span>
+            <p class="range-note" id="p3-hope-range"></p>
+          </div>
+        </div>
+        <p class="note">한 줄에 한 업무씩 적으면 더 잘 나뉩니다. 이름·연락처 같은 개인정보는 넣지 마세요. 글은 이 컴퓨터 안에서만 분석합니다.</p>
+        <div class="controls">
+          <button type="button" class="primary" id="p3-go">직무 분석</button>
+          <button type="button" id="p3-sample">예시 넣기</button>
+          <span class="status" id="p3-status" role="status" aria-live="polite"></span>
+        </div>
+        <div class="progress" id="p3-progress" hidden>
+          <div class="pbar"><span id="p3-pfill"></span></div>
+          <span class="ptext num" id="p3-ptext"></span>
+        </div>
+      </form>
+      <div id="p3-result"></div>
+    </section>
+
+    <!-- ④ 목표시장 NCS 분포 -->
+    <section class="pane" id="pane-4" role="tabpanel" hidden>
+      <div class="pane-head">
+        <h2>④ 목표 구직시장 NCS 직무 분포</h2>
+        <p>수집한 공고의 직무내용을 NCS 소분류·세분류로 나눠 보고, 구직자 직무의 위치를 확인합니다.</p>
+      </div>
+      <p class="basis"><b>기준</b> 고용24 자체공고 · 〈② 목표시장 설정〉에서 수집한 공고 · 공고마다 직무 탐색 범위 → 최종 탐색 범위(NCS 중분류 상위 3) → 세분류</p>
+      <div class="controls">
+        <button type="button" id="p4-run">분포 다시 분석</button>
+        <span class="status" id="p4-status" role="status" aria-live="polite"></span>
+      </div>
+      <div class="progress" id="p4-progress" hidden>
+        <div class="pbar"><span id="p4-pfill"></span></div>
+        <span class="ptext num" id="p4-ptext"></span>
+      </div>
+      <div id="p4-result"></div>
+    </section>
+
+    <!-- ⑤ 공고 TOP10 -->
+    <section class="pane" id="pane-5" role="tabpanel" hidden>
+      <div class="pane-head">
+        <h2>⑤ 직무별 공고 TOP 10</h2>
+        <p>고른 NCS 세분류에 해당하는 공고를 조회수 순으로 10개 보여 줍니다. 아래 상자에서 바로 고르거나 〈④ NCS 분포〉에서 고를 수 있습니다.</p>
+      </div>
+      <p class="basis"><b>기준</b> 〈② 목표시장 설정〉에서 수집한 고용24 자체공고 중 고른 세분류가 나온 공고 · 조회수는 수집 시점 값</p>
+      <div class="controls">
+        <label class="p5-sel">소분류 › 세분류 <select id="p5-seg" aria-label="소분류 › 세분류 선택"></select></label>
+        <label class="p5-chk"><input type="checkbox" id="p5-main"> 주된 직무인 공고만</label>
+        <span class="status" id="p5-status" role="status" aria-live="polite"></span>
+      </div>
+      <div class="p5-quick" id="p5-quick"></div>
+      <div id="p5-result"></div>
+    </section>
+  </main>
+
+  <footer>출처: 고용24(한국고용정보원) 채용정보 — 공공누리 제4유형(출처표시·비상업적 이용·변경금지) · NCS 능력단위 목록(한국산업인력공단, 2025.12.16 고시) · 한국고용직업분류 KECO 2025(한국고용정보원) · 임베딩 모델 KURE-v2(nlpai-lab, Apache-2.0) — 자세히는 docs/출처.md</footer>
+</div>
+<script src="panel.js"></script>
+<script src="app.js"></script>
+<script src="keco-picker.js"></script>
+<script src="market.js"></script>
+<script src="seeker.js"></script>
+<script src="graph.js"></script>
+<script src="dist.js"></script>
+<script src="top10.js"></script>
+</body>
+</html>

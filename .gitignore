@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+output/
+models/
+data/ncs_index/units_kure2.npz
+data/ncs_index/units_kure2.npz.tmp
